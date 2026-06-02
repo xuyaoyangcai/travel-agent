@@ -1,0 +1,9 @@
+target/check-classes/
+target/javac-args.txt
+target/javac-new-args.txt
+target/
+*.class
+.idea/target/
+.idea/
+*.local
+data/

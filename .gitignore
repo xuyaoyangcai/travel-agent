@@ -1,0 +1,14 @@
+target/
+*.class
+*.jar
+.idea/
+*.iml
+node_modules/
+dist/
+dist-electron/
+.DS_Store
+*.log
+localstorage.json
+localstorage.json-shm
+localstorage.json-wal
+**/target/

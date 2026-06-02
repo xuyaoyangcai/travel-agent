@@ -1,0 +1,32 @@
+[
+  {
+    "input_query": "想去苏州看沧浪亭、拙政园和狮子林，3天时间，怎么安排游览顺序才不会审美疲劳？顺便推荐附近好吃的苏帮菜馆",
+    "expected_destination": "苏州",
+    "expected_days": 3,
+    "difficulty": "medium"
+  },
+  {
+    "input_query": "我和女朋友都不喜欢人挤人，有没有苏州比较小众的园林？听说网师园夜游很美，想特意体验一晚。2天行程，请避开所有网红打卡点",
+    "expected_destination": "苏州",
+    "expected_days": 2,
+    "difficulty": "medium"
+  },
+  {
+    "input_query": "苏州1日文化游，上午苏州博物馆（贝聿铭设计太美了），下午想去一个有代表性的园林，晚上去山塘街坐船。求推荐中间的园林和交通建议",
+    "expectedDestination": "苏州",
+    "expectedDays": 1,
+    "difficulty": "easy"
+  },
+  {
+    "input_query": "从杭州自驾到苏州过周末，想去同里古镇和退思园，但听说周末人特别多，有没有错峰攻略？顺便推荐苏州特色伴手礼",
+    "expected_destination": "苏州",
+    "expected_days": 2,
+    "difficulty": "medium"
+  },
+  {
+    "input_query": "退休教师团建，8个老人平均65岁都比较有文化，3天苏州园林深度游。要求：每天不超过15000步，有讲解的地方优先去，中午能午休",
+    "expectedDestination": "苏州",
+    "expected_days": 3,
+    "difficulty": "medium"
+  }
+]

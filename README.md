@@ -1,92 +1,97 @@
-# 旅行Agent（迭代二）
+# 智能旅行规划 Agent 系统
 
+基于 LLM 的智能旅行助手，支持多轮对话旅行规划、RAG 知识增强和自动化评测。
 
+## 功能特性
 
-## Getting started
+- **多轮对话规划** — 与用户进行多轮交互，逐步细化旅行计划
+- **RAG 知识增强** — 集成苏州园林等景点知识库，提供精准的景点推荐
+- **上下文工程** — 智能管理对话上下文，支持长对话记忆与摘要
+- **多 Agent 策略** — 内置基础规划 Agent 和增强规划 Agent 两种策略
+- **评测数据集** — 支持构建评测集、批量运行评测任务、自动打分
+- **工具集成** — 接入高德地图、和风天气等 API，提供实时位置与天气信息
+- **Docker 部署** — 前后端均支持 Docker 容器化部署
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 技术栈
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+| 层级 | 技术 |
+|------|------|
+| 后端框架 | Spring Boot 3 |
+| 前端框架 | Vue 3 + Vite |
+| 数据库 | MySQL 8 |
+| LLM | DeepSeek Chat API |
+| 向量检索 | 内置 Embedding + 余弦相似度 |
+| 部署 | Docker + GitLab CI/CD |
 
-## Add your files
-
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/ee/gitlab-basics/add-file.html#add-a-file-using-the-command-line) or push an existing Git repository with the following command:
+## 项目结构
 
 ```
-cd existing_repo
-git remote add origin http://172.29.4.49/my-software-group/agent.git
-git branch -M master
-git push -uf origin master
+├── Travel_Agent_backend/     # Spring Boot 后端
+│   ├── src/main/java/.../config/       # 配置（CORS, Security）
+│   ├── src/main/java/.../controller/   # REST API 控制器
+│   ├── src/main/java/.../service/      # 业务逻辑层
+│   ├── src/main/java/.../po/           # 数据实体
+│   ├── src/main/java/.../repository/   # 数据访问层
+│   ├── ragas/                          # RAGAS 评测脚本
+│   └── Dockerfile
+├── Travel_Agent_front_end/  # Vue 3 前端
+│   ├── src/pages/           # 页面组件
+│   ├── src/components/      # 通用组件
+│   ├── src/api/             # API 调用层
+│   └── Dockerfile
+├── 智能旅行规划Agent系统-完整API文档v2.0.pdf
+└── 迭代二文档/
 ```
 
-## Integrate with your tools
+## 快速开始
 
-- [ ] [Set up project integrations](http://172.29.4.49/my-software-group/agent/-/settings/integrations)
+### 环境要求
 
-## Collaborate with your team
+- JDK 17+
+- Node.js 18+
+- MySQL 8.0+
+- Maven 3.6+
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Automatically merge when pipeline succeeds](https://docs.gitlab.com/ee/user/project/merge_requests/merge_when_pipeline_succeeds.html)
+### 后端启动
 
-## Test and Deploy
+```bash
+cd Travel_Agent_backend
 
-Use the built-in continuous integration in GitLab.
+# 配置环境变量（或修改 application.yml 中的默认值）
+export MYSQL_HOST=your_mysql_host
+export MYSQL_USER=your_mysql_user
+export MYSQL_PASSWORD=your_mysql_password
+export DEEPSEEK_API_KEY=your_deepseek_key
+export ALIYUN_ACCESS_KEY_ID=your_oss_key
+export ALIYUN_ACCESS_KEY_SECRET=your_oss_secret
+export AMAP_API_KEY=your_amap_key
+export QWEATHER_API_KEY=your_qweather_key
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/index.html)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing(SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+mvn spring-boot:run
+```
 
-***
+### 前端启动
 
-# Editing this README
+```bash
+cd Travel_Agent_front_end
+npm install
+npm run dev
+```
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thank you to [makeareadme.com](https://www.makeareadme.com/) for this template.
+### Docker 部署
 
-## Suggestions for a good README
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+```bash
+# 后端
+cd Travel_Agent_backend
+docker build -t travel-agent-backend .
+docker run -p 8080:8080 --env-file .env travel-agent-backend
 
-## Name
-Choose a self-explaining name for your project.
+# 前端
+cd Travel_Agent_front_end
+docker build -t travel-agent-frontend .
+docker run -p 3000:80 travel-agent-frontend
+```
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## API 文档
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
-
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
-
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
-
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
-
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+完整 API 文档见 [智能旅行规划Agent系统-完整API文档v2.0.pdf](./智能旅行规划Agent系统-完整API文档v2.0.pdf)

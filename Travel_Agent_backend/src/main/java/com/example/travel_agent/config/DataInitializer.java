@@ -1,0 +1,90 @@
+package com.example.travel_agent.config;
+
+import com.example.travel_agent.po.Conversation;
+import com.example.travel_agent.po.KnowledgeItem;
+import com.example.travel_agent.po.PlanTask;
+import com.example.travel_agent.repository.ConversationRepository;
+import com.example.travel_agent.repository.KnowledgeItemRepository;
+import com.example.travel_agent.repository.PlanTaskRepository;
+import com.example.travel_agent.service.EmbeddingService;
+import com.example.travel_agent.service.ToolConfigService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.stereotype.Component;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+@Component
+public class DataInitializer implements CommandLineRunner {
+
+    private final ToolConfigService toolConfigService;
+    private final PlanTaskRepository planTaskRepository;
+    private final ConversationRepository conversationRepository;
+    private final KnowledgeItemRepository knowledgeItemRepository;
+    private final EmbeddingService embeddingService;
+
+    @Autowired
+    public DataInitializer(ToolConfigService toolConfigService,
+                           PlanTaskRepository planTaskRepository,
+                           ConversationRepository conversationRepository,
+                           KnowledgeItemRepository knowledgeItemRepository,
+                           EmbeddingService embeddingService) {
+        this.toolConfigService = toolConfigService;
+        this.planTaskRepository = planTaskRepository;
+        this.conversationRepository = conversationRepository;
+        this.knowledgeItemRepository = knowledgeItemRepository;
+        this.embeddingService = embeddingService;
+    }
+
+    @Override
+    public void run(String... args) {
+        try {
+            toolConfigService.initBuiltinTools();
+        } catch (Exception e) {
+            // 初始化失败不阻塞启动
+        }
+        try {
+            backfillConversations();
+        } catch (Exception e) {
+            // 回填失败不阻塞启动
+        }
+        try {
+            backfillEmbeddings();
+        } catch (Exception e) {
+            // embedding回填失败不阻塞启动
+        }
+    }
+
+    private void backfillConversations() {
+        List<PlanTask> allTasks = planTaskRepository.findAll();
+        Set<String> seenSessions = new HashSet<>();
+        for (PlanTask task : allTasks) {
+            String sessionId = task.getSessionId();
+            if (sessionId == null || sessionId.trim().isEmpty() || seenSessions.contains(sessionId)) {
+                continue;
+            }
+            seenSessions.add(sessionId);
+            if (conversationRepository.findBySessionId(sessionId).isPresent()) {
+                continue;
+            }
+            Conversation conv = new Conversation();
+            conv.setSessionId(sessionId);
+            conv.setUserId(task.getUserId());
+            // 用第一条输入作为名称
+            String name = task.getInputQuery();
+            if (name != null && name.length() > 50) {
+                name = name.substring(0, 50) + "...";
+            }
+            conv.setName(name != null ? name : "历史对话");
+            conversationRepository.save(conv);
+        }
+    }
+
+    private void backfillEmbeddings() {
+        List<KnowledgeItem> all = knowledgeItemRepository.findAll();
+        embeddingService.warmCache(all);
+        System.out.println("[DataInitializer] Embedding 缓存已预热，共 " + all.size() + " 条知识");
+    }
+}

@@ -1,0 +1,124 @@
+stages:
+  - test
+  - security
+  - build
+  - deploy
+
+# =================== 后端测试（阿里云 Maven 镜像） ====================
+backend-test:
+  stage: test
+  image: maven:3.8.5-openjdk-17
+  before_script:
+    - mkdir -p $HOME/.m2
+    - |
+      cat > $HOME/.m2/settings.xml << EOF
+      <settings>
+        <mirrors>
+          <mirror>
+            <id>aliyun</id>
+            <name>Aliyun Maven</name>
+            <url>https://maven.aliyun.com/repository/public</url>
+            <mirrorOf>central</mirrorOf>
+          </mirror>
+        </mirrors>
+      </settings>
+      EOF
+  script:
+    - cd Travel_Agent_backend
+    - mvn test -B
+  artifacts:
+    when: always
+    reports:
+      junit: Travel_Agent_backend/target/surefire-reports/TEST-*.xml
+  only:
+    - master
+    - main
+
+# ==================== 密钥扫描 ====================
+secret-scan:
+  stage: security
+  image: python:3.10-slim
+  script: |
+    pip install detect-secrets
+    detect-secrets scan --all-files . > secret-report.json
+    cat secret-report.json
+    if grep -q '"is_secret": true' secret-report.json; then echo "发现硬编码密钥！请移除！"; exit 1; fi
+  allow_failure: true
+  only:
+    - master
+    - main
+
+# ==================== 后端打包 ====================
+backend-build:
+  stage: build
+  image: maven:3.8.5-openjdk-17
+  before_script:
+    - mkdir -p $HOME/.m2
+    - |
+      cat > $HOME/.m2/settings.xml << EOF
+      <settings>
+        <mirrors>
+          <mirror>
+            <id>aliyun</id>
+            <name>Aliyun Maven</name>
+            <url>https://maven.aliyun.com/repository/public</url>
+            <mirrorOf>central</mirrorOf>
+          </mirror>
+        </mirrors>
+      </settings>
+      EOF
+  script:
+    - cd Travel_Agent_backend
+    - mvn package -DskipTests -B
+  artifacts:
+    paths:
+      - Travel_Agent_backend/target/*.jar
+    expire_in: 1 week
+  only:
+    - master
+    - main
+
+# ==================== 前端构建（npm 淘宝镜像） ====================
+frontend-build:
+  stage: build
+  image: node:18-alpine
+  script:
+    - cd Travel_Agent_front_end
+    - npm config set registry https://registry.npmmirror.com
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - Travel_Agent_front_end/dist/
+    expire_in: 1 week
+  only:
+    - master
+    - main
+
+# ==================== 部署到阿里云 ECS ====================
+deploy-production:
+  stage: deploy
+  image: alpine:3.20
+  needs:
+    - job: backend-build
+      artifacts: true
+    - job: frontend-build
+      artifacts: true
+  before_script:
+    - apk add --no-cache openssh-client
+    - mkdir -p ~/.ssh
+    - printf '%s\n' "$ECS_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+    - chmod 600 ~/.ssh/id_ed25519
+    - ssh-keyscan -H "$ECS_HOST" >> ~/.ssh/known_hosts
+  script:
+    - ssh "$ECS_USER@$ECS_HOST" "mkdir -p '$DEPLOY_PATH/backend' '$DEPLOY_PATH/frontend'"
+    - scp Travel_Agent_backend/target/travel-agent-0.0.1-SNAPSHOT.jar "$ECS_USER@$ECS_HOST:$DEPLOY_PATH/backend/"
+    - ssh "$ECS_USER@$ECS_HOST" "rm -rf '$DEPLOY_PATH/frontend/dist'"
+    - scp -r Travel_Agent_front_end/dist "$ECS_USER@$ECS_HOST:$DEPLOY_PATH/frontend/"
+    - ssh "$ECS_USER@$ECS_HOST" "chmod -R 755 '$DEPLOY_PATH/frontend' && systemctl restart travel-agent && systemctl reload nginx"
+  environment:
+    name: production
+    url: http://8.136.216.70
+  only:
+    - master
+    - main
