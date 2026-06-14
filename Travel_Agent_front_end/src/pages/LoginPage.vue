@@ -42,7 +42,7 @@
 
             <div class="form-options">
               <el-checkbox label="记住我" />
-              <el-button link class="forgot-pwd">忘记密码？</el-button>
+              <el-button link class="forgot-pwd" @click="handleForgotPwd">忘记密码？</el-button>
             </div>
 
             <el-button
@@ -78,6 +78,10 @@ const form = reactive({
   username: '',
   password: ''
 });
+
+const handleForgotPwd = () => {
+  ElMessage.info('当前版本暂未开放密码找回，请联系管理员');
+};
 
 const handleLogin = async () => {
   if (!form.username || !form.password) {

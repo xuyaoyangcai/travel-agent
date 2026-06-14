@@ -7,7 +7,7 @@
           <h1 class="brand-logo" @click="router.push('/')">SmartPath</h1>
           <div class="quotes">
             <p class="quote-main">身份定义视角</p>
-            <p class="quote-sub">作为管理者或探索者，开启您的专属旅程。</p>
+            <p class="quote-sub">开启您的专属旅程。</p>
           </div>
         </div>
       </div>
@@ -16,38 +16,11 @@
         <div class="login-box">
           <header class="login-header">
             <h2>创建账号</h2>
-            <p>请选择您的身份并完善资料</p>
+            <p>完善以下资料完成注册</p>
           </header>
 
           <el-form ref="formRef" :model="form" :rules="rules" class="modern-form">
             <div class="form-scroll-area">
-
-              <div class="identity-selector" :class="form.role">
-                <div class="avatar-preview-box">
-                  <el-avatar :size="70" :src="displayAvatar" class="role-avatar" />
-                  <div class="role-badge">{{ form.role === 'admin' ? '系统管理' : '探索用户' }}</div>
-                </div>
-
-                <div class="role-radio-group">
-                  <label class="section-label">选择身份</label>
-                  <div class="custom-radio-group">
-                    <div
-                        class="radio-item"
-                        :class="{ active: form.role === 'user' }"
-                        @click="form.role = 'user'"
-                    >
-                      <el-icon><User /></el-icon> <span>普通用户</span>
-                    </div>
-                    <div
-                        class="radio-item"
-                        :class="{ active: form.role === 'admin' }"
-                        @click="form.role = 'admin'"
-                    >
-                      <el-icon><Operation /></el-icon> <span>管理员</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
 
               <div class="input-group">
                 <label>用户名</label>
@@ -78,12 +51,23 @@
                 </el-form-item>
               </div>
 
-
               <div class="input-group">
                 <label>所在地</label>
-                <el-input v-model="form.location" placeholder="所在城市" :prefix-icon="Location" />
+                <div class="location-row">
+                  <div class="custom-select location-half">
+                    <select v-model="selectedProvince" class="native-select">
+                      <option value="">请选择省/直辖市</option>
+                      <option v-for="p in provinces" :key="p" :value="p">{{ p }}</option>
+                    </select>
+                  </div>
+                  <div class="custom-select location-half">
+                    <select v-model="form.location" class="native-select" :disabled="!selectedProvince">
+                      <option value="">请选择市/区</option>
+                      <option v-for="c in currentCities" :key="c" :value="c">{{ c }}</option>
+                    </select>
+                  </div>
+                </div>
               </div>
-
 
             </div>
 
@@ -105,33 +89,69 @@
 import { reactive, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { User as UserIcon, Lock, EditPen, Location, Operation, User } from '@element-plus/icons-vue';
+import { User as UserIcon, Lock, EditPen } from '@element-plus/icons-vue';
 import { registerAccount } from '../api/account';
 
 const router = useRouter();
 const loading = ref(false);
 const formRef = ref();
 
+const selectedProvince = ref('');
+const provinceCityMap = {
+  '北京': ['东城区', '西城区', '朝阳区', '海淀区', '丰台区', '通州区', '大兴区', '昌平区'],
+  '上海': ['黄浦区', '徐汇区', '静安区', '浦东新区', '闵行区', '宝山区', '松江区', '嘉定区'],
+  '广东': ['广州', '深圳', '珠海', '东莞', '佛山', '中山', '惠州', '汕头', '湛江'],
+  '江苏': ['南京', '苏州', '无锡', '常州', '南通', '扬州', '徐州', '镇江', '盐城'],
+  '浙江': ['杭州', '宁波', '温州', '嘉兴', '湖州', '绍兴', '金华', '台州', '舟山'],
+  '四川': ['成都', '绵阳', '德阳', '宜宾', '南充', '泸州', '乐山', '达州'],
+  '湖北': ['武汉', '宜昌', '襄阳', '荆州', '黄石', '十堰', '孝感', '鄂州'],
+  '湖南': ['长沙', '株洲', '湘潭', '衡阳', '岳阳', '常德', '张家界', '郴州'],
+  '山东': ['济南', '青岛', '淄博', '烟台', '潍坊', '威海', '临沂', '泰安', '日照'],
+  '福建': ['福州', '厦门', '泉州', '漳州', '龙岩', '莆田', '三明', '宁德'],
+  '河南': ['郑州', '洛阳', '开封', '南阳', '许昌', '新乡', '安阳', '信阳'],
+  '河北': ['石家庄', '唐山', '保定', '邯郸', '廊坊', '秦皇岛', '沧州', '邢台'],
+  '陕西': ['西安', '咸阳', '宝鸡', '渭南', '延安', '汉中', '榆林'],
+  '辽宁': ['沈阳', '大连', '鞍山', '抚顺', '锦州', '营口', '丹东', '盘锦'],
+  '安徽': ['合肥', '芜湖', '蚌埠', '马鞍山', '安庆', '黄山', '滁州', '六安'],
+  '江西': ['南昌', '九江', '景德镇', '赣州', '上饶', '宜春', '吉安'],
+  '重庆': ['渝中区', '江北区', '南岸区', '沙坪坝区', '九龙坡区', '渝北区', '巴南区'],
+  '天津': ['和平区', '河西区', '南开区', '河东区', '河北区', '滨海新区', '武清区'],
+  '贵州': ['贵阳', '遵义', '六盘水', '安顺', '毕节', '铜仁'],
+  '云南': ['昆明', '大理', '丽江', '曲靖', '玉溪', '西双版纳', '香格里拉'],
+  '广西': ['南宁', '桂林', '柳州', '北海', '玉林', '梧州', '防城港'],
+  '海南': ['海口', '三亚', '儋州', '琼海', '文昌', '万宁'],
+  '黑龙江': ['哈尔滨', '齐齐哈尔', '牡丹江', '大庆', '佳木斯', '鸡西'],
+  '吉林': ['长春', '吉林', '延边', '四平', '通化', '白城', '松原'],
+  '山西': ['太原', '大同', '长治', '晋中', '临汾', '运城', '忻州'],
+  '甘肃': ['兰州', '天水', '敦煌', '嘉峪关', '张掖', '酒泉'],
+  '内蒙古': ['呼和浩特', '包头', '鄂尔多斯', '呼伦贝尔', '赤峰', '通辽'],
+  '新疆': ['乌鲁木齐', '克拉玛依', '喀什', '伊犁', '吐鲁番', '库尔勒'],
+  '西藏': ['拉萨', '日喀则', '林芝', '山南', '那曲'],
+  '宁夏': ['银川', '石嘴山', '吴忠', '固原', '中卫'],
+  '青海': ['西宁', '海东', '格尔木', '玉树'],
+  '台湾': ['台北', '高雄', '台中', '台南', '新竹', '花莲'],
+  '香港': ['中西区', '湾仔区', '东区', '南区', '油尖旺区', '深水埗区'],
+  '澳门': ['花地玛堂区', '圣安多尼堂区', '大堂区', '望德堂区', '路氹城']
+};
+const provinces = Object.keys(provinceCityMap);
+const currentCities = computed(() => provinceCityMap[selectedProvince.value] || []);
+
+
 const form = reactive({
   username: '',
   password: '',
   name: '',
   avatar: '',
-  role: 'user', // user 或 admin
+  role: 'user',
   telephone: '',
   email: '',
   location: ''
 });
 
-// 核心逻辑：根据身份动态计算默认头像
 const displayAvatar = computed(() => {
   if (form.avatar) return form.avatar;
-
   const seed = form.username || 'default';
-  // 管理员使用像素艺术风格(更硬朗)，普通用户使用抽象风格(更亲和)
-  return form.role === 'admin'
-      ? `https://api.dicebear.com/7.x/pixel-art/svg?seed=${seed}&backgroundColor=b6e3f4`
-      : `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=ffdfbf`;
+  return `https://api.dicebear.com/7.x/notionists/svg?seed=${seed}&backgroundColor=ffdfbf`;
 });
 
 const rules = {
@@ -146,7 +166,6 @@ async function handleRegister() {
 
   loading.value = true;
   const submitData = { ...form };
-  // 如果没填头像，强制使用计算出的身份头像
   if (!submitData.avatar) {
     submitData.avatar = displayAvatar.value;
   }
@@ -154,7 +173,7 @@ async function handleRegister() {
   try {
     const res = await registerAccount(submitData);
     if (String(res.code) === '200') {
-      ElMessage.success(`注册成功，欢迎加入 SmartPath`);
+      ElMessage.success('注册成功，欢迎加入 SmartPath');
       router.push('/login');
     } else {
       ElMessage.error(res.msg || '注册失败');
@@ -166,136 +185,6 @@ async function handleRegister() {
 </script>
 
 <style scoped>
-/* 继承之前的 auth 基础样式，以下为新增和覆盖样式 */
-
-.identity-selector {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 20px;
-  border-radius: 16px;
-  margin-bottom: 24px;
-  transition: all 0.3s ease;
-  border: 1px solid #e2e8f0;
-}
-
-/* 身份颜色区分 */
-.identity-selector.user { background: rgba(79, 70, 229, 0.04); border-color: rgba(79, 70, 229, 0.2); }
-.identity-selector.admin { background: rgba(15, 23, 42, 0.04); border-color: rgba(15, 23, 42, 0.2); }
-
-.avatar-preview-box {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.role-avatar {
-  border: 3px solid #fff;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  background: #fff;
-}
-
-.role-badge {
-  position: absolute;
-  bottom: -10px;
-  background: #111827;
-  color: #fff;
-  font-size: 10px;
-  padding: 2px 8px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
-
-.identity-selector.user .role-badge { background: #4f46e5; }
-
-.role-radio-group { flex: 1; }
-.section-label { font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 8px; display: block; }
-
-.custom-radio-group {
-  display: flex;
-  gap: 12px;
-}
-
-.radio-item {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 10px;
-  border-radius: 10px;
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 600;
-  color: #64748b;
-  transition: all 0.2s;
-}
-
-.radio-item:hover { border-color: #4f46e5; color: #4f46e5; }
-
-.radio-item.active {
-  background: #4f46e5;
-  color: #fff;
-  border-color: #4f46e5;
-  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.3);
-}
-
-.identity-selector.admin .radio-item.active {
-  background: #1e293b;
-  border-color: #1e293b;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.3);
-}
-
-.form-row { display: flex; gap: 16px; }
-.half { flex: 1; }
-
-.form-scroll-area {
-  max-height: 440px;
-  overflow-y: auto;
-  padding-right: 8px;
-}
-/* 保持你原有的 style，新增/修改以下部分 */
-
-.avatar-selection {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  background: #f8fafc;
-  padding: 15px;
-  border-radius: 16px;
-  margin-bottom: 24px;
-  border: 1px dashed #cbd5e1;
-}
-
-.avatar-inputs {
-  flex: 1;
-}
-
-.avatar-inputs label {
-  display: block;
-  font-size: 13px;
-  font-weight: 700;
-  color: #475569;
-  margin-bottom: 6px;
-}
-
-.preview-avatar {
-  border: 2px solid #fff;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  background: #fff;
-}
-
-.form-scroll-area {
-  max-height: 420px;
-  overflow-y: auto;
-  padding-right: 12px;
-  margin-bottom: 20px;
-  /* 隐藏滚动条但保留功能 (可选) */
-  scrollbar-width: thin;
-}
 .auth-container {
   height: 100vh;
   width: 100vw;
@@ -357,13 +246,49 @@ async function handleRegister() {
 .form-scroll-area {
   max-height: 420px;
   overflow-y: auto;
-  padding-right: 12px;
+  padding-right: 8px;
   margin-bottom: 20px;
+  scrollbar-width: thin;
 }
 
-/* 滚动条美化 */
 .form-scroll-area::-webkit-scrollbar { width: 4px; }
 .form-scroll-area::-webkit-scrollbar-thumb { background: #e5e7eb; border-radius: 4px; }
+
+.form-row { display: flex; gap: 16px; }
+.location-row { display: flex; gap: 12px; }
+.location-half { flex: 1; }
+
+.custom-select { position: relative; }
+.native-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 32px 0 12px;
+  background: #f9fafb;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.native-select:focus { border-color: #4f46e5; }
+.native-select:disabled { opacity: 0.4; cursor: not-allowed; }
+.custom-select::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0; height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #9ca3af;
+  pointer-events: none;
+}
+.half { flex: 1; }
 
 .input-group { margin-bottom: 20px; }
 .input-group label {

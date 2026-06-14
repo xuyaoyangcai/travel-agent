@@ -78,4 +78,12 @@ public interface LlmPlanService {
                               Object weatherResult,
                               String model,
                               String extraSystemPrompt);
+
+    /**
+     * 直接使用完整提示词调用LLM，用于ReAct循环
+     * @param fullPrompt 完整的提示词，包含Thought/Action格式说明和工具描述
+     * @param model 模型名称
+     * @return LLM生成的文本输出
+     */
+    String generateWithTools(String fullPrompt, String model);
 }

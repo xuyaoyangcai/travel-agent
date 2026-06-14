@@ -1,12 +1,14 @@
 import { request } from '../utils/request';
 
-export function createPlan(query, sessionId, ragEnabled) {
+export function createPlan(query, sessionId, skillIds = [], knowledgeIds = [], ragEnabled = true) {
   return request('/agent/plan', {
     method: 'POST',
     auth: true,
     body: {
       query,
       session_id: sessionId,
+      skill_ids: skillIds || [],
+      knowledge_ids: knowledgeIds || [],
       rag_enabled: ragEnabled
     }
   });

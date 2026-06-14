@@ -713,7 +713,16 @@ public class AgentServiceImpl implements AgentService {
             sb.append(reusableKnowledge);
             sb.append("\n");
             sb.append("使用规则：如果本次目的地和历史知识中的目的地不同，只继承用户偏好、避开项、节奏和旅行风格；不要照搬旧目的地的具体景点、酒店或天气。\n");
-            sb.append("如果当前用户没有重新声明偏好，必须主动沿用这些可复用偏好，并在规划开头说明“已参考你的历史偏好”。\n\n");
+            sb.append("如果当前用户没有重新声明偏好，必须主动沿用这些可复用偏好，并在规划开头说明「已参考你的历史偏好」。\n\n");
+        }
+
+        if ((task.getRagEnabled() == null || task.getRagEnabled()) || !isBlank(task.getSharedKnowledgeIds())) {
+            sb.append("\n## 引用规则\n");
+            sb.append("- 回答中使用到参考知识或共享知识时，必须在对应位置标注来源编号，如 [1]、[2]\n");
+            sb.append("- 回答末尾列出实际引用的来源：\n");
+            sb.append("  **参考来源：**\n");
+            sb.append("  - [1] 标题 - 来源\n");
+            sb.append("- 如果回答没有用到任何参考知识，不需要强行引用\n\n");
         }
 
         return sb.length() > 0 ? sb.toString() : null;

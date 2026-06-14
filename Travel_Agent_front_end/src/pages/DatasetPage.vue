@@ -20,7 +20,7 @@
           </el-button>
         </div>
 
-        <el-table :data="datasets" class="dataset-table" stripe empty-text="暂无数据集，点击右上角新建">
+        <el-table :data="datasets" class="dataset-table dark-table" stripe empty-text="暂无数据集，点击右上角新建">
           <el-table-column label="名称" min-width="160">
             <template #default="{ row }">
               <el-button type="primary" link class="name-link" @click="openDatasetCases(row)">
@@ -94,7 +94,7 @@
           </el-upload>
         </div>
 
-        <el-table :data="cases" stripe max-height="400" class="case-table">
+        <el-table :data="cases" stripe max-height="400" class="case-table dark-table">
           <el-table-column label="ID" width="70" prop="caseId" />
           <el-table-column label="输入问题" min-width="200" show-overflow-tooltip prop="inputQuery" />
           <el-table-column label="预期目的地" width="120" prop="expectedDestination" />
@@ -445,15 +445,11 @@ onMounted(loadDatasets);
 </script>
 
 <style scoped>
+/* Premium page shell with tech background */
 .dataset-page {
-  position: relative;
-  min-height: calc(100vh - 72px);
-  width: 100%;
-  color: #f8fafc;
-  overflow-x: hidden;
-  padding: 28px 20px 48px;
-  box-sizing: border-box;
-  background: #020617;
+  position: relative; min-height: calc(100vh - 72px); width: 100%;
+  color: var(--text-primary); overflow-x: hidden;
+  padding: 28px 20px 48px; box-sizing: border-box; background: var(--app-bg-deep);
 }
 
 .tech-bg {
@@ -465,7 +461,7 @@ onMounted(loadDatasets);
 .grid-overlay {
   position: absolute; inset: 0;
   background-image: linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-  linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse 70% 60% at 50% 35%, black, transparent 100%);
 }
@@ -477,43 +473,25 @@ onMounted(loadDatasets);
   background: linear-gradient(90deg, #e2e8f0, #a5b4fc);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
 }
-.page-desc { margin: 0; font-size: 15px; color: #94a3b8; }
+.page-desc { margin: 0; font-size: 15px; color: var(--text-muted); }
 
-.glass-card {
-  border-radius: 20px; padding: 22px 22px 16px;
-  background: rgba(15,23,42,0.55); border: 1px solid rgba(51,65,85,0.85);
-  box-shadow: 0 24px 60px rgba(0,0,0,0.45); backdrop-filter: blur(14px) saturate(160%);
-}
-
-.toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
-.toolbar-hint { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
+/* Glass card & toolbar inherited from dark-patterns.css */
+.toolbar { margin-bottom: 14px; }
+.toolbar-hint { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-subtle); }
 
 .primary-action {
   height: 40px !important; border-radius: 12px !important; font-weight: 600 !important;
-  background: #4f46e5 !important; border: none !important;
+  background: var(--accent) !important; border: none !important;
 }
 
 .name-link { font-weight: 700; padding: 0 !important; }
-
 .case-toolbar { display: flex; gap: 10px; margin-bottom: 16px; }
 .inline-upload { display: inline-block; }
+.full-width { width: 100%; }
 
-/* 表格暗色适配 */
-:deep(.dataset-table), :deep(.case-table) {
-  --el-table-bg-color: transparent;
-  --el-table-tr-bg-color: rgba(30,41,59,0.35);
-  --el-table-header-bg-color: rgba(15,23,42,0.95);
-  --el-table-row-hover-bg-color: rgba(79,70,229,0.06);
-  --el-table-border-color: #1e293b;
-  --el-table-text-color: #e2e8f0;
-  --el-table-header-text-color: #94a3b8;
-  background: transparent;
-}
-
+/* Table border line cleanup */
 :deep(.dataset-table .el-table__inner-wrapper::before) { display: none; }
 :deep(.case-table .el-table__inner-wrapper::before) { display: none; }
-
-.full-width { width: 100%; }
 </style>
 
 <style>

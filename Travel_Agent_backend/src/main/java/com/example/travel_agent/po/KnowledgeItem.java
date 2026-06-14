@@ -7,6 +7,7 @@ import javax.persistence.GenerationType;
 import javax.persistence.Id;
 import javax.persistence.Lob;
 import javax.persistence.PrePersist;
+import javax.persistence.PreUpdate;
 import javax.persistence.Table;
 import javax.persistence.Temporal;
 import javax.persistence.TemporalType;
@@ -46,9 +47,28 @@ public class KnowledgeItem {
     @Column(name = "created_time")
     private Date createdTime;
 
+    @Column(name = "source_url", length = 512)
+    private String sourceUrl;
+
+    @Column(name = "source_title", length = 255)
+    private String sourceTitle;
+
+    @Column(name = "source_type", length = 32)
+    private String sourceType;
+
+    @Temporal(TemporalType.TIMESTAMP)
+    @Column(name = "updated_at")
+    private Date updatedAt;
+
     @PrePersist
     public void prePersist() {
         if (createdTime == null) createdTime = new Date();
+        if (updatedAt == null) updatedAt = new Date();
+    }
+
+    @PreUpdate
+    public void preUpdate() {
+        updatedAt = new Date();
     }
 
     public Long getId() { return id; }
@@ -69,4 +89,12 @@ public class KnowledgeItem {
     public void setEmbedding(String embedding) { this.embedding = embedding; }
     public Date getCreatedTime() { return createdTime; }
     public void setCreatedTime(Date createdTime) { this.createdTime = createdTime; }
+    public String getSourceUrl() { return sourceUrl; }
+    public void setSourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; }
+    public String getSourceTitle() { return sourceTitle; }
+    public void setSourceTitle(String sourceTitle) { this.sourceTitle = sourceTitle; }
+    public String getSourceType() { return sourceType; }
+    public void setSourceType(String sourceType) { this.sourceType = sourceType; }
+    public Date getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Date updatedAt) { this.updatedAt = updatedAt; }
 }

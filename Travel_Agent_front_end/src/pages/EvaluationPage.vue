@@ -6,10 +6,13 @@
 
     <div class="page-inner">
       <header class="page-header">
-        <h1 class="page-title">评估平台</h1>
-        <p class="page-desc">
-          对旅行规划 Agent 进行批量评测，查看 RAGAS 与任务级指标，管理评测任务生命周期。
-        </p>
+        <el-button class="back-btn" text @click="router.back()"><el-icon><ArrowLeft /></el-icon></el-button>
+        <div class="header-text">
+          <h1 class="page-title">评估平台</h1>
+          <p class="page-desc">
+            对旅行规划 Agent 进行批量评测，查看 RAGAS 与任务级指标，管理评测任务生命周期。
+          </p>
+        </div>
       </header>
 
       <div
@@ -255,7 +258,7 @@
 import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Plus, Search, Document, UploadFilled, DataLine } from '@element-plus/icons-vue';
+import { Plus, Search, Document, UploadFilled, DataLine, ArrowLeft } from '@element-plus/icons-vue';
 import EvalDetailModule from '@/components/EvalDetailModule.vue';
 import EvalCaseTracePanel from '@/components/EvalCaseTracePanel.vue';
 import { exportEvalPdf } from '@/utils/pdfExport';
@@ -969,14 +972,7 @@ onUnmounted(() => {
   color: #94a3b8;
 }
 
-.glass-card {
-  border-radius: 20px;
-  padding: 22px 22px 16px;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(51, 65, 85, 0.85);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(14px) saturate(160%);
-}
+/* .glass-card inherited from dark-patterns.css */
 
 .toolbar {
   display: flex;

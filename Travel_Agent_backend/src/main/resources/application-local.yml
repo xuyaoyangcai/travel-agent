@@ -1,19 +1,14 @@
 spring:
   datasource:
-    url: jdbc:h2:file:./data/travel_agent_local;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
-    driver-class-name: org.h2.Driver
-    username: sa
-    password:
-  h2:
-    console:
-      enabled: true
-      path: /h2-console
+    url: jdbc:mysql://localhost:3306/travel_agent_iter3?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: 123456
   jpa:
     hibernate:
       ddl-auto: update
     properties:
       hibernate:
-        dialect: org.hibernate.dialect.H2Dialect
+        dialect: org.hibernate.dialect.MySQL8Dialect
 
 server:
   port: 8080
@@ -24,8 +19,8 @@ jwt:
 aliyun:
   oss:
     endpoint: oss-cn-hangzhou.aliyuncs.com
-    accessKeyId: ${ALIYUN_ACCESS_KEY_ID:your_access_key_id}
-    accessKeySecret: ${ALIYUN_ACCESS_KEY_SECRET:your_access_key_secret}
+    accessKeyId: ${ALIYUN_OSS_ACCESS_KEY_ID:}
+    accessKeySecret: ${ALIYUN_OSS_ACCESS_KEY_SECRET:}
     bucketName: agent-nju
 
 logging:
@@ -35,11 +30,11 @@ logging:
 
 travel:
   tools:
-    amap-key: ${AMAP_API_KEY:your_amap_key}
-    qweather-key: ${QWEATHER_API_KEY:your_qweather_key}
+    amap-key: ${AMAP_API_KEY:}
+    qweather-key: ${QWEATHER_API_KEY:}
     api-key-file: ${TRAVEL_API_KEY_FILE:}
   llm:
-    deepseek-key: ${DEEPSEEK_API_KEY:your_deepseek_key}
+    deepseek-key: ${DEEPSEEK_API_KEY:}
     model: ${DEEPSEEK_MODEL:deepseek-chat}
   agents:
     list:

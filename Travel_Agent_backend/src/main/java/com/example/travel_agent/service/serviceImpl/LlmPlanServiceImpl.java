@@ -355,4 +355,15 @@ public class LlmPlanServiceImpl implements LlmPlanService {
     private boolean isBlank(String value) {
         return value == null || value.trim().isEmpty();
     }
+
+    @Override
+    public String generateWithTools(String fullPrompt, String model) {
+        if (isBlank(fullPrompt)) {
+            throw new RuntimeException("提示词不能为空");
+        }
+        List<Map<String, Object>> messages = new ArrayList<Map<String, Object>>();
+        messages.add(message("user", fullPrompt));
+        // ReAct需要较高的温度来支持探索，但不要太高保证确定性
+        return callDeepSeek(messages, 0.5, model);
+    }
 }

@@ -45,11 +45,12 @@ public class KnowledgeController {
     public Response<?> list(@RequestHeader(value = "token", required = false) String token,
                             @RequestParam(defaultValue = "1") int page,
                             @RequestParam(defaultValue = "20") int size,
-                            @RequestParam(required = false) String keyword) {
+                            @RequestParam(required = false) String keyword,
+                            @RequestParam(required = false) String sourceType) {
         User user = requireUser(token);
         if (user == null) return unauthorized();
         try {
-            return Response.buildSuccess(knowledgeService.getUserKnowledge(user.getId(), page, size, keyword));
+            return Response.buildSuccess(knowledgeService.getUserKnowledge(user.getId(), page, size, keyword, sourceType));
         } catch (RuntimeException e) {
             return Response.buildFailure(e.getMessage(), "400");
         }
@@ -75,6 +76,20 @@ public class KnowledgeController {
         try {
             knowledgeService.deleteKnowledge(id, user.getId());
             return Response.buildSuccess("删除成功");
+        } catch (RuntimeException e) {
+            return Response.buildFailure(e.getMessage(), "400");
+        }
+    }
+
+    @PutMapping("/{id:\\d+}/title")
+    public Response<?> updateTitle(@RequestHeader(value = "token", required = false) String token,
+                                   @PathVariable Long id,
+                                   @RequestParam String title) {
+        User user = requireUser(token);
+        if (user == null) return unauthorized();
+        try {
+            knowledgeService.updateTitle(id, title, user.getId());
+            return Response.buildSuccess("标题已更新");
         } catch (RuntimeException e) {
             return Response.buildFailure(e.getMessage(), "400");
         }

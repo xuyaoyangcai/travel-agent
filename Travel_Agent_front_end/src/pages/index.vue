@@ -37,7 +37,7 @@
 
           <div class="api-capabilities">
             <div class="cap-item"><el-icon><Connection /></el-icon> SSE 流式推送</div>
-            <div class="cap-item"><el-icon><Compass /></el-icon> 实时航班/酒店调用</div>
+            <div class="cap-item"><el-icon><Compass /></el-icon> 景点搜索 / 酒店查询 / 天气查询</div>
             <div class="cap-item"><el-icon><Odometer /></el-icon> RAGAS 自动评估</div>
           </div>
         </div>

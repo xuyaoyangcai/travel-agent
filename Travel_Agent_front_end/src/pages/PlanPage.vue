@@ -36,8 +36,20 @@
         element-loading-background="rgba(2, 6, 23, 0.65)"
       >
         <header class="chat-header">
-          <h1 class="chat-title">旅行规划助手</h1>
-          <p class="chat-sub">描述你的行程需求，查看 Agent 的规划过程</p>
+          <div class="header-left">
+            <h1 class="chat-title">旅行规划助手</h1>
+            <p class="chat-sub">描述你的行程需求，查看 Agent 的规划过程</p>
+          </div>
+          <div class="header-actions">
+            <el-button class="action-chip" @click="openSkillDialog">
+              <el-icon><Setting /></el-icon>
+              Skill ({{ skillIds.length }})
+            </el-button>
+            <el-button class="action-chip" @click="openKnowledgeDialog">
+              <el-icon><Collection /></el-icon>
+              知识 ({{ knowledgeIds.length }})
+            </el-button>
+          </div>
         </header>
 
         <el-scrollbar ref="msgScrollRef" class="messages-scroll">
@@ -130,6 +142,12 @@
               class="composer-input"
               @keydown.enter.exact.prevent="sendMessage"
             />
+            <div class="composer-options">
+              <el-tooltip content="开启后将自动检索你的历史偏好知识辅助规划" placement="top">
+                <span class="rag-toggle-label">全局记忆</span>
+              </el-tooltip>
+              <el-switch v-model="ragEnabled" size="small" />
+            </div>
             <el-button
               type="primary"
               class="send-btn"
@@ -141,28 +159,62 @@
               发送
             </el-button>
           </div>
-          <div class="composer-options">
-            <el-tooltip content="开启后自动检索历史知识偏好并注入规划" placement="top">
-              <span class="rag-toggle-label">
-                <el-switch v-model="ragEnabled" size="small" active-text="全局记忆" />
-              </span>
-            </el-tooltip>
-          </div>
         </footer>
       </div>
     </div>
   </section>
+
+  <!-- Skill 选择弹窗 -->
+  <el-dialog v-model="skillDialogVisible" title="选择当前会话使用的 Skill" width="520px" :close-on-click-modal="false" class="dark-dialog" @open="loadSkillList">
+    <div v-if="skillList.length === 0" class="dialog-empty">暂无可用 Skill，请先在技能管理页创建</div>
+    <el-scrollbar max-height="400px" v-else>
+      <el-checkbox-group v-model="skillChecked" class="checkbox-group">
+        <div v-for="s in skillList" :key="s.id" class="check-item">
+          <el-checkbox :label="s.id" :value="s.id">
+            <span class="check-name">{{ s.name }}</span>
+            <span class="check-desc">{{ s.description || '' }}</span>
+          </el-checkbox>
+        </div>
+      </el-checkbox-group>
+    </el-scrollbar>
+    <template #footer>
+      <el-button @click="skillDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="onSkillConfirm">确认</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- 知识选择弹窗 -->
+  <el-dialog v-model="knowledgeDialogVisible" title="选择当前会话引用的知识" width="520px" :close-on-click-modal="false" class="dark-dialog" @open="loadKnowledgeList">
+    <div v-if="knowledgeList.length === 0" class="dialog-empty">暂无知识条目，请先在知识库页从历史会话提取</div>
+    <el-scrollbar max-height="400px" v-else>
+      <el-checkbox-group v-model="knowledgeChecked" class="checkbox-group">
+        <div v-for="k in knowledgeList" :key="k.id" class="check-item">
+          <el-checkbox :label="k.id" :value="k.id">
+            <span class="check-name">{{ k.title || '无标题' }}</span>
+            <span class="check-desc">{{ k.category || '' }}</span>
+          </el-checkbox>
+        </div>
+      </el-checkbox-group>
+    </el-scrollbar>
+    <template #footer>
+      <el-button @click="knowledgeDialogVisible = false">取消</el-button>
+      <el-button type="primary" @click="onKnowledgeConfirm">确认</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
 import { ref, computed, reactive, nextTick, watch, onMounted, onBeforeUnmount, triggerRef } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { Plus, Promotion, ChatDotRound } from '@element-plus/icons-vue';
+import { Plus, Promotion, ChatDotRound, Setting, Collection } from '@element-plus/icons-vue';
 import MarkdownIt from 'markdown-it';
 import { createPlan, getHistory, getHistoryDetail, getSessionTasks } from '@/api/agent';
+import { getSkills, getSessionSkills, saveSessionSkills } from '@/api/skill';
+import { getKnowledgeList, getSessionKnowledge, saveSessionKnowledge } from '@/api/knowledge';
 
 const router = useRouter();
+const route = useRoute();
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true });
 
 const msgScrollRef = ref(null);
@@ -172,7 +224,18 @@ const sessions = ref([]);
 const sending = ref(false);
 const streamAbort = ref(null);
 const historyLoading = ref(false);
+const skillIds = ref([]);
+const knowledgeIds = ref([]);
 const ragEnabled = ref(true);
+
+// Skill / Knowledge 弹窗
+const skillDialogVisible = ref(false);
+const skillList = ref([]);
+const skillChecked = ref([]);
+
+const knowledgeDialogVisible = ref(false);
+const knowledgeList = ref([]);
+const knowledgeChecked = ref([]);
 let historyLoadSeq = 0;
 
 const activeSession = computed(() =>
@@ -202,6 +265,8 @@ function previewQuery(session) {
 function startNewChat() {
   closePlanStream();
   sending.value = false;
+  skillIds.value = [];
+  knowledgeIds.value = [];
   const sessionId = generateSessionId();
   sessions.value.unshift({
     sessionId,
@@ -464,15 +529,19 @@ async function loadSessionConversation(sessionId) {
 
 async function selectSession(sessionId) {
   activeSessionId.value = sessionId;
-  await loadSessionConversation(sessionId);
+  await Promise.all([
+    loadSessionConversation(sessionId),
+    loadSessionConfig(sessionId)
+  ]);
 }
 
 function formatAiContent(text) {
-  return String(text || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\n/g, '<br/>');
+  if (!text) return '';
+  let html = md.render(text);
+  // 将裸URL转为可点击链接（不破坏已有<a>标签）
+  html = html.replace(/(?<!href=")(?<!")(https?:\/\/[^\s<>\[\]()]+)/g,
+    '<a href="$1" target="_blank" rel="noopener" class="source-link">$1</a>');
+  return html;
 }
 
 function formatToolResult(result) {
@@ -757,6 +826,73 @@ watch(
   { deep: true }
 );
 
+// ---- Skill / Knowledge 弹窗 ----
+async function loadSkillList() {
+  try {
+    const res = await getSkills(1, 200);
+    if (String(res.code) === '200' && res.data) {
+      skillList.value = res.data.list || [];
+    }
+  } catch { /* ignore */ }
+}
+
+function openSkillDialog() {
+  skillChecked.value = [...skillIds.value];
+  skillDialogVisible.value = true;
+}
+
+async function onSkillConfirm() {
+  skillIds.value = [...skillChecked.value];
+  skillDialogVisible.value = false;
+  if (activeSessionId.value) {
+    await saveSessionSkills(activeSessionId.value, skillIds.value).catch(() => {});
+  }
+}
+
+async function loadKnowledgeList() {
+  try {
+    const res = await getKnowledgeList(1, 200);
+    if (String(res.code) === '200' && res.data) {
+      knowledgeList.value = res.data.list || [];
+    }
+  } catch { /* ignore */ }
+}
+
+function openKnowledgeDialog() {
+  knowledgeChecked.value = [...knowledgeIds.value];
+  knowledgeDialogVisible.value = true;
+}
+
+async function onKnowledgeConfirm() {
+  knowledgeIds.value = [...knowledgeChecked.value];
+  knowledgeDialogVisible.value = false;
+  if (activeSessionId.value) {
+    await saveSessionKnowledge(activeSessionId.value, knowledgeIds.value).catch(() => {});
+  }
+}
+
+async function loadSessionConfig(sessionId) {
+  try {
+    const [skRes, kwRes] = await Promise.all([
+      getSessionSkills(sessionId),
+      getSessionKnowledge(sessionId)
+    ]);
+    if (String(skRes.code) === '200') {
+      skillIds.value = Array.isArray(skRes.data) ? skRes.data : [];
+    } else {
+      skillIds.value = [];
+    }
+    if (String(kwRes.code) === '200') {
+      knowledgeIds.value = Array.isArray(kwRes.data) ? kwRes.data : [];
+    } else {
+      knowledgeIds.value = [];
+    }
+  } catch {
+    skillIds.value = [];
+    knowledgeIds.value = [];
+  }
+}
+
 async function sendMessage() {
   const text = draft.value.trim();
   if (!text || sending.value) return;
@@ -787,7 +923,7 @@ async function sendMessage() {
   sending.value = true;
 
   try {
-    const res = await createPlan(text, s.sessionId, ragEnabled.value);
+    const res = await createPlan(text, s.sessionId, skillIds.value, knowledgeIds.value, ragEnabled.value);
     if (String(res.code) === '200' && res.data) {
       const taskId = res.data.task_id ?? res.data.taskId;
       if (!taskId) {
@@ -842,8 +978,15 @@ async function loadServerSessions() {
   }
 }
 
-onMounted(() => {
-  loadServerSessions();
+onMounted(async () => {
+  await loadServerSessions();
+  const qSessionId = route.query.sessionId;
+  if (qSessionId) {
+    if (!sessions.value.some((s) => s.sessionId === qSessionId)) {
+      sessions.value.unshift({ sessionId: qSessionId, inputQuery: '', messages: [] });
+    }
+    await selectSession(qSessionId);
+  }
 });
 
 onBeforeUnmount(() => {
@@ -1047,6 +1190,31 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
   padding: 20px 28px 12px;
   border-bottom: 1px solid #1e293b;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.header-left { flex: 1; }
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+.action-chip {
+  border-radius: 8px !important;
+  border: 1px solid #334155 !important;
+  background: rgba(30, 41, 59, 0.5) !important;
+  color: #cbd5e1 !important;
+  font-size: 13px !important;
+  height: 34px !important;
+}
+.action-chip:hover {
+  border-color: #4f46e5 !important;
+  background: rgba(79, 70, 229, 0.12) !important;
 }
 
 .chat-title {
@@ -1375,6 +1543,15 @@ onBeforeUnmount(() => {
   color: #94a3b8;
 }
 
+:deep(.source-link) {
+  color: #60a5fa;
+  text-decoration: underline;
+  word-break: break-all;
+}
+:deep(.source-link:hover) {
+  color: #93c5fd;
+}
+
 /* —— 输入区（固定在对话区底部，不随消息长度被顶出视口） —— */
 .composer {
   flex-shrink: 0;
@@ -1434,6 +1611,35 @@ onBeforeUnmount(() => {
   border-radius: 12px !important;
   font-weight: 600 !important;
   flex-shrink: 0;
+}
+
+/* ---- 弹窗 checkbox ---- */
+.dialog-empty {
+  text-align: center;
+  color: #64748b;
+  padding: 30px 0;
+}
+.checkbox-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.check-item {
+  padding: 10px 14px;
+  background: rgba(30, 41, 59, 0.3);
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+}
+.check-name {
+  font-size: 14px;
+  color: #e2e8f0;
+  font-weight: 500;
+}
+.check-desc {
+  display: block;
+  font-size: 12px;
+  color: #64748b;
+  margin-top: 2px;
 }
 
 @media (max-width: 768px) {

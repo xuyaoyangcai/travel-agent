@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -111,6 +112,8 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         KnowledgeItem item = new KnowledgeItem();
         item.setUserId(userId);
         item.setSourceSessionId(sessionId);
+        item.setSourceType("SESSION_EXTRACT");
+        item.setUpdatedAt(new Date());
         item.setSourceTaskId(completedTasks.get(0).getTaskId());
         item.setTitle(title);
         item.setContent(content);
@@ -122,7 +125,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     }
 
     @Override
-    public Map<String, Object> getUserKnowledge(Integer userId, int page, int size, String keyword) {
+    public Map<String, Object> getUserKnowledge(Integer userId, int page, int size, String keyword, String sourceType) {
         if (userId == null) {
             throw new RuntimeException("用户ID不能为空");
         }
@@ -132,7 +135,10 @@ public class KnowledgeServiceImpl implements KnowledgeService {
 
         Page<KnowledgeItem> itemPage;
         if (keyword != null && !keyword.trim().isEmpty()) {
-            itemPage = knowledgeItemRepository.searchByUser(userId, keyword.trim(), pageable);
+            itemPage = knowledgeItemRepository.searchByUser(userId, keyword.trim(),
+                    (sourceType != null && !sourceType.trim().isEmpty()) ? sourceType.trim() : null, pageable);
+        } else if (sourceType != null && !sourceType.trim().isEmpty()) {
+            itemPage = knowledgeItemRepository.findByUserIdAndSourceType(userId, sourceType.trim(), pageable);
         } else {
             itemPage = knowledgeItemRepository.findByUserIdOrderByCreatedTimeDesc(userId, pageable);
         }
@@ -145,7 +151,11 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             entry.put("category", item.getCategory());
             entry.put("content", item.getContent());
             entry.put("sourceSessionId", item.getSourceSessionId());
+            entry.put("sourceUrl", item.getSourceUrl());
+            entry.put("sourceTitle", item.getSourceTitle());
+            entry.put("sourceType", item.getSourceType());
             entry.put("createdTime", item.getCreatedTime());
+            entry.put("updatedAt", item.getUpdatedAt());
             list.add(entry);
         }
 
@@ -185,6 +195,20 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             conversationKnowledgeRepository.delete(ck);
         }
         knowledgeItemRepository.delete(item);
+    }
+
+    @Override
+    @Transactional
+    public void updateTitle(Long id, String title, Integer userId) {
+        if (id == null) {
+            throw new RuntimeException("知识ID不能为空");
+        }
+        if (title == null || title.trim().isEmpty()) {
+            throw new RuntimeException("标题不能为空");
+        }
+        KnowledgeItem item = getKnowledge(id, userId);
+        item.setTitle(title.trim());
+        knowledgeItemRepository.save(item);
     }
 
     @Override

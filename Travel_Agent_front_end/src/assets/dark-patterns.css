@@ -1,0 +1,237 @@
+/* ============================================================
+   SmartPath AI — Shared Dark Page Patterns
+   Global utility classes for all dark-themed pages.
+   Consumed by: ConversationPage, SkillPage, KnowledgePage,
+                ToolConfigPage, EvaluationPage, DatasetPage,
+                DatasetManagementPage, ProfilePage
+   ============================================================ */
+
+/* ---- Page Shell ---- */
+.page-shell {
+  min-height: calc(100vh - var(--nav-height));
+  background: var(--app-bg-deep);
+  padding: var(--page-padding);
+}
+
+.page-inner {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.page-header .back-btn {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-muted);
+  font-size: 18px;
+  transition: color 0.2s;
+}
+.page-header .back-btn:hover {
+  color: var(--text-primary);
+}
+
+.page-header .header-text {
+  flex: 1;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 8px;
+}
+
+.page-desc {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ---- Glass Card (premium) ---- */
+.glass-card {
+  background: rgba(15, 23, 42, 0.55);
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  border-radius: 20px;
+  padding: 22px 22px 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(51, 65, 85, 1);
+}
+
+/* ---- Toolbar ---- */
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.toolbar-hint {
+  font-size: 13px;
+  color: var(--text-subtle);
+}
+
+.primary-action {
+  border-radius: 10px !important;
+  font-weight: 600 !important;
+}
+
+/* ---- Filter / Search ---- */
+.filter-bar {
+  margin-bottom: 16px;
+}
+
+.search-input {
+  max-width: 340px;
+}
+
+/* Default dark input override */
+.search-input .el-input__wrapper {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  box-shadow: none !important;
+}
+.search-input .el-input__inner {
+  color: #f8fafc !important;
+}
+
+.search-ico {
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+
+/* ---- Pagination ---- */
+.pagination-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+/* ---- Dark Table Overrides (Element Plus) ---- */
+/* Add class="dark-table" to any el-table for consistent dark styling */
+.dark-table {
+  width: 100%;
+}
+
+.dark-table,
+.dark-table .el-table__body-wrapper,
+.dark-table .el-table__body,
+.dark-table .el-table__body tr,
+.dark-table .el-table__body td {
+  background-color: transparent !important;
+}
+.dark-table .el-table__body tr.el-table__row--striped {
+  background-color: rgba(30, 41, 59, 0.25) !important;
+}
+.dark-table .el-table__body tr:hover > td {
+  background-color: rgba(79, 70, 229, 0.1) !important;
+}
+.dark-table .el-table__body-wrapper {
+  background: transparent !important;
+}
+.dark-table .el-table td,
+.dark-table .el-table .el-table__cell {
+  border-bottom: 1px solid #1e293b !important;
+}
+.dark-table .el-table__header-wrapper .el-table__cell,
+.el-table.dark-table .el-table__header th,
+.dark-table .el-table th.el-table__cell,
+.dark-table .el-table__header tr,
+.dark-table .el-table__header th {
+  background-color: rgba(30, 41, 59, 0.6) !important;
+  color: #94a3b8 !important;
+}
+.dark-table .el-table__empty-text {
+  color: #94a3b8;
+}
+
+/* ---- Dark Dialog Overrides (Element Plus) ---- */
+/* These must be non-scoped to pierce Element Plus teleported dialogs */
+/* Applied via class on el-dialog: <el-dialog class="dark-dialog" ...> */
+
+/* Using a style block outside scoped in consuming page is no longer needed —
+   include these rules directly in pages that need dialog overrides,
+   OR apply via the following global selectors with sufficient specificity */
+
+.dark-dialog,
+.el-dialog.dark-dialog {
+  --el-dialog-bg-color: #0f172a !important;
+  --el-dialog-border-radius: 16px;
+  background: #0f172a !important;
+  border: 1px solid #1e293b !important;
+  border-radius: 16px !important;
+}
+.el-dialog.dark-dialog .el-dialog__header {
+  background: transparent !important;
+  border-bottom: 1px solid #1e293b;
+  padding: 20px 24px;
+}
+.el-dialog.dark-dialog .el-dialog__title {
+  color: #f8fafc !important;
+  font-weight: 700;
+}
+.el-dialog.dark-dialog .el-dialog__body {
+  color: #e2e8f0 !important;
+  background: transparent !important;
+}
+.el-dialog.dark-dialog .el-dialog__footer {
+  background: transparent !important;
+  border-top: 1px solid #1e293b;
+}
+
+/* ---- Skeleton Loader ---- */
+.skeleton {
+  background: linear-gradient(90deg, #1e293b 25%, #334155 50%, #1e293b 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+@keyframes skeleton-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ---- Common Cell Styles ---- */
+.cell-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+/* ---- Responsive Baseline ---- */
+@media (max-width: 768px) {
+  .page-shell {
+    padding: var(--page-padding-sm);
+  }
+
+  .glass-card {
+    padding: 16px;
+    border-radius: var(--glass-radius-sm);
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .search-input {
+    max-width: 100%;
+  }
+}

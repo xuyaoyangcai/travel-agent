@@ -6,10 +6,13 @@
 
     <div class="page-inner">
       <header class="page-header">
-        <h1 class="page-title">数据集管理</h1>
-        <p class="page-desc">
-          管理评测数据集，添加/编辑/删除测试用例，为 Agent 批量评测准备数据。
-        </p>
+        <el-button class="back-btn" text @click="router.back()"><el-icon><ArrowLeft /></el-icon></el-button>
+        <div class="header-text">
+          <h1 class="page-title">数据集管理</h1>
+          <p class="page-desc">
+            管理评测数据集，添加/编辑/删除测试用例，为 Agent 批量评测准备数据。
+          </p>
+        </div>
       </header>
 
       <div
@@ -233,7 +236,7 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
-import { Plus, Search } from '@element-plus/icons-vue';
+import { Plus, Search, ArrowLeft } from '@element-plus/icons-vue';
 import {
   getAllDatasets,
   createDataset,
@@ -652,14 +655,7 @@ onMounted(() => {
   color: #94a3b8;
 }
 
-.glass-card {
-  border-radius: 20px;
-  padding: 22px 22px 16px;
-  background: rgba(15, 23, 42, 0.55);
-  border: 1px solid rgba(51, 65, 85, 0.85);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(14px) saturate(160%);
-}
+/* .glass-card inherited from dark-patterns.css */
 
 .toolbar {
   display: flex;

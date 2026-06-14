@@ -6,6 +6,11 @@ import ProfilePage from '../pages/ProfilePage.vue';
 import PlanPage from '../pages/PlanPage.vue';
 import EvaluationPage from '../pages/EvaluationPage.vue';
 import DatasetManagementPage from '../pages/DatasetManagementPage.vue';
+import ConversationPage from '../pages/ConversationPage.vue';
+import ToolConfigPage from '../pages/ToolConfigPage.vue';
+import SkillPage from '../pages/SkillPage.vue';
+import KnowledgePage from '../pages/KnowledgePage.vue';
+import DataSourcePage from '../pages/DataSourcePage.vue';
 
 const routes = [
     {
@@ -43,6 +48,36 @@ const routes = [
         path: '/dataset',
         name: 'dataset',
         component: DatasetManagementPage,
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/conversations',
+        name: 'conversations',
+        component: ConversationPage,
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/tools',
+        name: 'tools',
+        component: ToolConfigPage,
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/skills',
+        name: 'skills',
+        component: SkillPage,
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/knowledge',
+        name: 'knowledge',
+        component: KnowledgePage,
+        meta: { requiresAuth: true }
+    },
+    {
+        path: '/datasources',
+        name: 'datasources',
+        component: DataSourcePage,
         meta: { requiresAuth: true }
     }
 ];

@@ -1,6 +1,4 @@
-@import './base.css';
+/* SmartPath AI — Design System */
+@import './theme.css';
+@import './dark-patterns.css';
 @import './css/global.css';
-
-* {
-  box-sizing: border-box;
-}

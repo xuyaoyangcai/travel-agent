@@ -12,6 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
+import java.util.Date;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -55,6 +56,11 @@ public class DataInitializer implements CommandLineRunner {
         } catch (Exception e) {
             // embedding回填失败不阻塞启动
         }
+        try {
+            backfillSourceType();
+        } catch (Exception e) {
+            // 回填失败不阻塞启动
+        }
     }
 
     private void backfillConversations() {
@@ -86,5 +92,32 @@ public class DataInitializer implements CommandLineRunner {
         List<KnowledgeItem> all = knowledgeItemRepository.findAll();
         embeddingService.warmCache(all);
         System.out.println("[DataInitializer] Embedding 缓存已预热，共 " + all.size() + " 条知识");
+    }
+
+    private void backfillSourceType() {
+        List<KnowledgeItem> all = knowledgeItemRepository.findAll();
+        int updated = 0;
+        for (KnowledgeItem item : all) {
+            boolean changed = false;
+            if (item.getSourceType() == null) {
+                if (item.getSourceSessionId() != null && !item.getSourceSessionId().isEmpty()) {
+                    item.setSourceType("SESSION_EXTRACT");
+                } else {
+                    item.setSourceType("MANUAL");
+                }
+                changed = true;
+            }
+            if (item.getUpdatedAt() == null) {
+                item.setUpdatedAt(item.getCreatedTime() != null ? item.getCreatedTime() : new Date());
+                changed = true;
+            }
+            if (changed) {
+                knowledgeItemRepository.save(item);
+                updated++;
+            }
+        }
+        if (updated > 0) {
+            System.out.println("[DataInitializer] sourceType 回填完成，共更新 " + updated + " 条知识");
+        }
     }
 }

@@ -19,6 +19,9 @@ public class AgentPlanRequest {
     @JsonProperty("rag_enabled")
     private Boolean ragEnabled;
 
+    @JsonProperty("agent_version")
+    private String agentVersion;
+
     public String getQuery() {
         return query;
     }
@@ -57,5 +60,13 @@ public class AgentPlanRequest {
 
     public void setRagEnabled(Boolean ragEnabled) {
         this.ragEnabled = ragEnabled;
+    }
+
+    public String getAgentVersion() {
+        return agentVersion;
+    }
+
+    public void setAgentVersion(String agentVersion) {
+        this.agentVersion = agentVersion;
     }
 }

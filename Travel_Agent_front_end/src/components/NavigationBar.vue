@@ -11,13 +11,22 @@
 
       <div class="nav-actions">
         <template v-if="!isLoggedIn">
-          <el-button link class="nav-link-btn" @click="router.push('/login')">登录</el-button>
+          <el-button class="nav-login-btn" @click="router.push('/login')">登录</el-button>
           <el-button type="primary" class="nav-reg-btn" @click="router.push('/register')">
-            免费注册
+            注册
           </el-button>
         </template>
 
         <template v-else>
+          <div class="nav-links">
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/plan') }" @click="router.push('/plan')">规划</el-button>
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/conversations') }" @click="router.push('/conversations')">对话</el-button>
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/tools') }" @click="router.push('/tools')">工具</el-button>
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/skills') }" @click="router.push('/skills')">技能</el-button>
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/knowledge') }" @click="router.push('/knowledge')">知识库</el-button>
+            <el-button link class="nav-link-btn" :class="{ active: isActive('/datasources') }" @click="router.push('/datasources')">数据源</el-button>
+          </div>
+
           <div class="user-info" :class="userRole">
             <el-avatar
                 :size="32"
@@ -53,11 +62,16 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, useRoute } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import { User, SwitchButton } from '@element-plus/icons-vue';
 
 const router = useRouter();
+const route = useRoute();
+
+function isActive(path) {
+  return route.path === path || route.path.startsWith(path + '/');
+}
 
 // 刷新开关
 const authUpdateKey = ref(0);
@@ -118,9 +132,11 @@ async function handleLogout() {
   top: 0;
   z-index: 1000;
   padding: 12px 24px;
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(12px) saturate(180%);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  /* Dark glass — matches App.vue background */
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(14px) saturate(180%);
+  -webkit-backdrop-filter: blur(14px) saturate(180%);
+  border-bottom: 1px solid #1e293b;
 }
 
 .nav-bar {
@@ -132,53 +148,121 @@ async function handleLogout() {
   justify-content: space-between;
 }
 
-/* Logo 动画 */
+/* Logo animation */
 .logo-group { position: relative; width: 12px; height: 12px; }
-.brand-dot { position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(135deg, #4f46e5, #06b6d4); z-index: 2; }
+.brand-dot {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: linear-gradient(135deg, #6366f1, #06b6d4); z-index: 2;
+}
 .brand-dot-pulse {
-  position: absolute; inset: 0; border-radius: 50%; background: #4f46e5; opacity: 0.5; z-index: 1;
+  position: absolute; inset: 0; border-radius: 50%;
+  background: #6366f1; opacity: 0.6; z-index: 1;
   animation: pulse 2s infinite;
 }
 
 @keyframes pulse {
-  0% { transform: scale(1); opacity: 0.5; }
-  50% { transform: scale(2.5); opacity: 0; }
-  100% { transform: scale(1); opacity: 0; }
+  0%   { transform: scale(1);   opacity: 0.6; }
+  50%  { transform: scale(2.8); opacity: 0; }
+  100% { transform: scale(1);   opacity: 0; }
 }
 
 .brand { display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.brand-text { font-size: 20px; font-weight: 800; color: #111827; }
-.ai-tag { font-size: 10px; vertical-align: top; background: #4f46e5; color: white; padding: 1px 4px; border-radius: 4px; }
+.brand-text { font-size: 20px; font-weight: 800; color: #f8fafc; }
+.ai-tag {
+  font-size: 10px; vertical-align: top;
+  background: linear-gradient(135deg, #4f46e5, #06b6d4);
+  color: white; padding: 1px 5px; border-radius: 4px;
+}
 
 .nav-actions { display: flex; align-items: center; gap: 16px; }
 
-/* 用户信息区 */
-.user-info { display: flex; align-items: center; gap: 10px; padding: 4px 8px; border-radius: 20px; transition: all 0.3s; }
+.nav-links { display: flex; align-items: center; gap: 4px; }
+
+/* User info area */
+.user-info {
+  display: flex; align-items: center; gap: 10px;
+  padding: 4px 8px; border-radius: 20px; transition: all 0.3s;
+}
+.user-info:hover {
+  background: rgba(79, 70, 229, 0.08);
+}
 .name-box { display: flex; flex-direction: column; }
 
 .user-avatar {
   background: linear-gradient(135deg, #6366f1, #a855f7) !important;
   font-weight: bold;
-  border: 2px solid #fff;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  border: 2px solid #334155;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.25);
 }
 
-/* 管理员头像边框色微调 */
-.user-info.admin .user-avatar { border-color: #1e293b; }
+/* Admin avatar accent */
+.user-info.admin .user-avatar { border-color: #f59e0b; }
 
-.user-name { font-size: 14px; font-weight: 600; color: #374151; line-height: 1.2; }
+.user-name { font-size: 14px; font-weight: 600; color: #e2e8f0; line-height: 1.2; }
 
 .admin-badge {
-  font-size: 10px;
-  color: #ef4444;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-size: 10px; color: #f59e0b; font-weight: 700; text-transform: uppercase;
 }
 
-.icon-btn { border: none !important; background: transparent !important; font-size: 18px !important; color: #6b7280 !important; }
-.icon-btn:hover { background: #f3f4f6 !important; color: #4f46e5 !important; }
-.logout-hover:hover { color: #ef4444 !important; background: #fef2f2 !important; }
+/* Icon buttons */
+.icon-btn {
+  border: none !important; background: transparent !important;
+  font-size: 18px !important; color: #94a3b8 !important;
+  transition: all 0.2s;
+}
+.icon-btn:hover {
+  background: rgba(79, 70, 229, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+.logout-hover:hover {
+  color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+}
 
-.nav-link-btn { color: #4b5563 !important; font-weight: 500; }
-.nav-reg-btn { background: #111827 !important; border: none !important; border-radius: 10px !important; padding: 8px 20px !important; }
+/* Nav links */
+.nav-link-btn {
+  color: #94a3b8 !important; font-weight: 500; transition: color 0.2s;
+}
+.nav-link-btn:hover {
+  color: #f8fafc !important;
+}
+.nav-link-btn.active {
+  color: #818cf8 !important;
+  background: rgba(79, 70, 229, 0.15) !important;
+  border-radius: 6px;
+}
+
+/* Login button — outlined */
+.nav-login-btn {
+  background: transparent !important;
+  border: 1px solid #334155 !important;
+  border-radius: 10px !important;
+  padding: 8px 20px !important;
+  color: #cbd5e1 !important;
+  font-weight: 500 !important;
+  transition: border-color 0.2s, color 0.2s;
+}
+.nav-login-btn:hover {
+  border-color: #4f46e5 !important;
+  color: #f8fafc !important;
+}
+
+/* Register button — accent */
+.nav-reg-btn {
+  background: linear-gradient(135deg, #4f46e5, #6366f1) !important;
+  border: none !important; border-radius: 10px !important;
+  padding: 8px 20px !important; color: #fff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 2px 12px rgba(79, 70, 229, 0.35);
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+.nav-reg-btn:hover {
+  box-shadow: 0 4px 20px rgba(79, 70, 229, 0.5);
+  transform: translateY(-1px);
+}
+
+/* Vertical divider */
+:deep(.el-divider--vertical) {
+  border-color: #334155;
+}
 </style>
