@@ -1,4 +1,4 @@
-import { request } from '../utils/request';
+import { request, requestMultipart } from '../utils/request';
 
 export function registerAccount(data) {
   return request('/accounts', {
@@ -25,6 +25,15 @@ export function updateAccount(data) {
   return request('/accounts', {
     method: 'PUT',
     body: data,
+    auth: true
+  });
+}
+
+export function uploadAvatar(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+  return requestMultipart('/tools/images', formData, {
+    method: 'POST',
     auth: true
   });
 }

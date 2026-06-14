@@ -2,14 +2,20 @@
   <div class="profile-container">
     <aside class="profile-aside" :class="form.role">
       <div class="user-preview">
-        <div class="avatar-wrapper">
-          <el-avatar :size="90" :src="form.avatar" class="large-avatar">
+        <div class="avatar-wrapper" @click="triggerUpload">
+          <el-avatar :size="90" :src="form.avatar" class="large-avatar avatar-clickable">
             {{ form.name ? form.name.charAt(0).toUpperCase() : 'U' }}
           </el-avatar>
+          <div class="avatar-upload-overlay">
+            <el-icon v-if="!uploading"><Camera /></el-icon>
+            <el-icon v-else class="is-loading"><Loading /></el-icon>
+            <span>{{ uploading ? '上传中' : '换头像' }}</span>
+          </div>
           <div class="role-badge" :class="form.role">
             {{ form.role === 'admin' ? '系统管理员' : '探索用户' }}
           </div>
         </div>
+        <input ref="fileInput" type="file" accept="image/*" style="display:none" @change="handleAvatarChange" />
         <h3 class="preview-name">{{ form.name || '未设置姓名' }}</h3>
         <p class="preview-username">@{{ form.username }}</p>
       </div>
@@ -100,12 +106,14 @@
 import { onMounted, reactive, ref, watch, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
-import { User, Calendar, Refresh, ArrowLeft } from '@element-plus/icons-vue';
-import { getAccountDetail, updateAccount } from '../api/account';
+import { User, Calendar, Refresh, ArrowLeft, Camera, Loading } from '@element-plus/icons-vue';
+import { getAccountDetail, updateAccount, uploadAvatar } from '../api/account';
 
 const router = useRouter();
 const saving = ref(false);
+const uploading = ref(false);
 const formRef = ref();
+const fileInput = ref(null);
 const selectedProvince = ref('');
 
 const provinceCityMap = {
@@ -208,6 +216,42 @@ async function loadProfile() {
   }
 }
 
+function triggerUpload() {
+  fileInput.value?.click();
+}
+
+async function handleAvatarChange(e) {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+  if (!allowed.includes(file.type)) {
+    ElMessage.warning('仅支持 JPG / PNG / GIF / WebP 格式');
+    return;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.warning('图片大小不能超过 5MB');
+    return;
+  }
+
+  uploading.value = true;
+  try {
+    const res = await uploadAvatar(file);
+    if (String(res.code) === '200' && res.data) {
+      form.avatar = res.data;
+      ElMessage.success('头像上传成功');
+    } else {
+      ElMessage.error(res.msg || '上传失败');
+    }
+  } catch (e) {
+    ElMessage.error('上传头像失败，请检查网络');
+  } finally {
+    uploading.value = false;
+    // 清空 input 以便重复选择同一文件
+    if (fileInput.value) fileInput.value.value = '';
+  }
+}
+
 async function saveProfile() {
   const valid = await formRef.value.validate().catch(() => false);
   if (!valid) return;
@@ -268,7 +312,7 @@ onMounted(loadProfile);
   border-top: 4px solid var(--accent);
 }
 
-.avatar-wrapper { position: relative; margin-bottom: 25px; }
+.avatar-wrapper { position: relative; margin-bottom: 25px; cursor: pointer; }
 
 .large-avatar {
   border: 4px solid var(--glass-border-hover);
@@ -276,7 +320,18 @@ onMounted(loadProfile);
   background: linear-gradient(135deg, #6366f1, #a855f7) !important;
   font-weight: bold;
   color: #fff;
+  transition: filter 0.3s;
 }
+.avatar-clickable:hover { filter: brightness(0.7); }
+
+.avatar-upload-overlay {
+  position: absolute; top: 0; left: 0; width: 90px; height: 90px;
+  border-radius: 50%; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 2px;
+  background: rgba(0, 0, 0, 0.5); opacity: 0; transition: opacity 0.3s;
+  pointer-events: none; z-index: 2; color: #fff; font-size: 12px;
+}
+.avatar-wrapper:hover .avatar-upload-overlay { opacity: 1; }
 
 .role-badge {
   position: absolute; bottom: -5px; left: 50%;
