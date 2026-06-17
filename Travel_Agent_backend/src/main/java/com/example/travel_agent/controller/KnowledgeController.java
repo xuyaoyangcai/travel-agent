@@ -29,6 +29,20 @@ public class KnowledgeController {
         this.tokenUtil = tokenUtil;
     }
 
+    @PostMapping
+    public Response<?> create(@RequestHeader(value = "token", required = false) String token,
+                              @RequestParam String title,
+                              @RequestParam String content,
+                              @RequestParam(defaultValue = "综合") String category) {
+        User user = requireUser(token);
+        if (user == null) return unauthorized();
+        try {
+            return Response.buildSuccess(knowledgeService.createKnowledge(user.getId(), title, content, category));
+        } catch (RuntimeException e) {
+            return Response.buildFailure(e.getMessage(), "400");
+        }
+    }
+
     @PostMapping("/extract/{sessionId}")
     public Response<?> extract(@RequestHeader(value = "token", required = false) String token,
                                @PathVariable String sessionId) {

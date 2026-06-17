@@ -23,4 +23,6 @@ public interface KnowledgeService {
     List<Long> saveSessionKnowledgeIds(String sessionId, List<Long> knowledgeIds, Integer userId);
 
     List<KnowledgeItem> retrieveRelatedKnowledge(String query, Integer userId, int topK);
+
+    KnowledgeItem createKnowledge(Integer userId, String title, String content, String category);
 }

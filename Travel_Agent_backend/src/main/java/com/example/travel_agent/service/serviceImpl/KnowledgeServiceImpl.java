@@ -365,6 +365,25 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         return result;
     }
 
+    @Override
+    @Transactional
+    public KnowledgeItem createKnowledge(Integer userId, String title, String content, String category) {
+        if (userId == null) throw new RuntimeException("用户ID不能为空");
+        if (title == null || title.trim().isEmpty()) throw new RuntimeException("标题不能为空");
+        if (content == null || content.trim().isEmpty()) throw new RuntimeException("内容不能为空");
+
+        KnowledgeItem item = new KnowledgeItem();
+        item.setUserId(userId);
+        item.setTitle(title.trim());
+        item.setContent(content.trim());
+        item.setCategory(category != null ? category.trim() : "综合");
+        item.setSourceType("MANUAL");
+        item.setUpdatedAt(new Date());
+        item = knowledgeItemRepository.save(item);
+        embeddingService.getOrComputeEmbedding(item.getId(), content);
+        return item;
+    }
+
     private String extractCategory(String query) {
         if (query == null) return "综合";
         if (query.contains("景点") || query.contains("游玩") || query.contains("看")) return "景点";

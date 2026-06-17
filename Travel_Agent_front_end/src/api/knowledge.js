@@ -20,6 +20,14 @@ export function getKnowledgeDetail(id) {
   });
 }
 
+export function createKnowledge(title, content, category = '综合') {
+  const params = new URLSearchParams({ title, content, category });
+  return request(`/knowledge?${params.toString()}`, {
+    method: 'POST',
+    auth: true
+  });
+}
+
 export function extractKnowledge(sessionId) {
   return request(`/knowledge/extract/${encodeURIComponent(sessionId)}`, {
     method: 'POST',

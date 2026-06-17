@@ -12,10 +12,16 @@
       <div class="glass-card" v-loading="loading" element-loading-background="rgba(2, 6, 23, 0.65)">
         <div class="toolbar">
           <span class="toolbar-hint">共 {{ total }} 条知识</span>
-          <el-button type="primary" class="primary-action" @click="openExtractDialog">
-            <el-icon><Plus /></el-icon>
-            提取知识
-          </el-button>
+          <div class="toolbar-actions">
+            <el-button type="primary" class="primary-action" @click="openCreateDialog">
+              <el-icon><Plus /></el-icon>
+              手动录入
+            </el-button>
+            <el-button type="primary" class="primary-action" @click="openExtractDialog">
+              <el-icon><Plus /></el-icon>
+              提取知识
+            </el-button>
+          </div>
         </div>
 
         <div class="filter-bar">
@@ -58,9 +64,11 @@
               <el-tag size="small" :type="sourceTagType(row.sourceType)">{{ sourceTypeLabel(row.sourceType) }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="来源会话" width="200" show-overflow-tooltip>
+          <el-table-column label="来源链接" width="160" show-overflow-tooltip>
             <template #default="{ row }">
-              <code class="cell-mono">{{ row.sourceSessionId || '—' }}</code>
+              <a v-if="row.sourceUrl" :href="row.sourceUrl" target="_blank" class="source-link">{{ row.sourceTitle || row.sourceUrl }}</a>
+              <span v-else-if="row.sourceSessionId" class="cell-mono">{{ row.sourceSessionId }}</span>
+              <span v-else class="text-muted">—</span>
             </template>
           </el-table-column>
           <el-table-column label="创建时间" width="170" align="center">
@@ -76,17 +84,45 @@
           </el-table-column>
         </el-table>
 
-        <div class="pagination-wrap" v-if="total > size">
+        <div class="pagination-wrap">
           <el-pagination
             v-model:current-page="page"
-            :page-size="size"
+            v-model:page-size="size"
+            :page-sizes="[10, 20, 50, 100]"
             :total="total"
-            layout="prev, pager, next"
+            layout="total, sizes, prev, pager, next, jumper"
             @current-change="loadList"
+            @size-change="loadList(1)"
           />
         </div>
       </div>
     </div>
+
+    <!-- 手动录入弹窗 -->
+    <el-dialog v-model="createVisible" title="手动录入知识" width="550px" :close-on-click-modal="false" class="dark-dialog">
+      <el-form ref="createFormRef" :model="createForm" :rules="createRules" label-position="top">
+        <el-form-item label="标题" prop="title">
+          <el-input v-model="createForm.title" placeholder="知识标题" maxlength="200" />
+        </el-form-item>
+        <el-form-item label="分类" prop="category">
+          <el-select v-model="createForm.category" placeholder="选择分类" style="width:100%">
+            <el-option label="景点" value="景点" />
+            <el-option label="住宿" value="住宿" />
+            <el-option label="美食" value="美食" />
+            <el-option label="交通" value="交通" />
+            <el-option label="天气" value="天气" />
+            <el-option label="综合" value="综合" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="内容" prop="content">
+          <el-input v-model="createForm.content" type="textarea" :rows="8" placeholder="请输入知识内容" maxlength="5000" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="createVisible = false">取消</el-button>
+        <el-button type="primary" :loading="createLoading" @click="doCreate">确认录入</el-button>
+      </template>
+    </el-dialog>
 
     <!-- 提取知识弹窗 -->
     <el-dialog v-model="extractVisible" title="选择历史会话提取知识" width="500px" :close-on-click-modal="false" class="dark-dialog">
@@ -169,7 +205,7 @@ import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import { Plus, Search, ArrowLeft } from '@element-plus/icons-vue';
-import { getKnowledgeList, extractKnowledge, shareKnowledge, deleteKnowledge, renameKnowledge } from '@/api/knowledge';
+import { getKnowledgeList, extractKnowledge, shareKnowledge, deleteKnowledge, renameKnowledge, createKnowledge } from '@/api/knowledge';
 import { getConversations } from '@/api/conversation';
 
 const router = useRouter();
@@ -192,6 +228,16 @@ const shareLoading = ref(false);
 const shareTargetSessionId = ref(null);
 let shareKnowledgeId = null;
 
+// 手动录入
+const createVisible = ref(false);
+const createLoading = ref(false);
+const createFormRef = ref(null);
+const createForm = ref({ title: '', content: '', category: '综合' });
+const createRules = {
+  title: [{ required: true, message: '请输入标题', trigger: 'blur' }],
+  content: [{ required: true, message: '请输入内容', trigger: 'blur' }]
+};
+
 // 重命名
 const renameVisible = ref(false);
 const renameValue = ref('');
@@ -205,6 +251,31 @@ const sessionKeyword = ref('');
 // 详情
 const detailVisible = ref(false);
 const detailItem = ref(null);
+
+function openCreateDialog() {
+  createForm.value = { title: '', content: '', category: '综合' };
+  createVisible.value = true;
+}
+
+async function doCreate() {
+  const valid = await createFormRef.value?.validate().catch(() => false);
+  if (!valid) return;
+  createLoading.value = true;
+  try {
+    const res = await createKnowledge(createForm.value.title, createForm.value.content, createForm.value.category);
+    if (String(res.code) === '200') {
+      ElMessage.success('知识录入成功');
+      createVisible.value = false;
+      loadList(1);
+    } else {
+      ElMessage.error(res.msg || '录入失败');
+    }
+  } catch {
+    ElMessage.error('网络异常');
+  } finally {
+    createLoading.value = false;
+  }
+}
 
 function formatTime(str) {
   if (!str) return '—';
@@ -404,5 +475,10 @@ onMounted(() => loadList(1));
 }
 
 .source-filter { width: 150px; margin-left: 12px; }
+
+.toolbar-actions { display: flex; gap: 8px; }
+.source-link { color: #60a5fa; text-decoration: none; font-size: 12px; }
+.source-link:hover { text-decoration: underline; color: #93c5fd; }
+.text-muted { color: #64748b; }
 
 </style>
