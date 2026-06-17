@@ -1,9 +1,11 @@
 package com.example.travel_agent.config;
 
 import com.example.travel_agent.po.Conversation;
+import com.example.travel_agent.po.ExternalSourceConfig;
 import com.example.travel_agent.po.KnowledgeItem;
 import com.example.travel_agent.po.PlanTask;
 import com.example.travel_agent.repository.ConversationRepository;
+import com.example.travel_agent.repository.ExternalSourceConfigRepository;
 import com.example.travel_agent.repository.KnowledgeItemRepository;
 import com.example.travel_agent.repository.PlanTaskRepository;
 import com.example.travel_agent.service.EmbeddingService;
@@ -25,18 +27,21 @@ public class DataInitializer implements CommandLineRunner {
     private final ConversationRepository conversationRepository;
     private final KnowledgeItemRepository knowledgeItemRepository;
     private final EmbeddingService embeddingService;
+    private final ExternalSourceConfigRepository externalSourceConfigRepository;
 
     @Autowired
     public DataInitializer(ToolConfigService toolConfigService,
                            PlanTaskRepository planTaskRepository,
                            ConversationRepository conversationRepository,
                            KnowledgeItemRepository knowledgeItemRepository,
-                           EmbeddingService embeddingService) {
+                           EmbeddingService embeddingService,
+                           ExternalSourceConfigRepository externalSourceConfigRepository) {
         this.toolConfigService = toolConfigService;
         this.planTaskRepository = planTaskRepository;
         this.conversationRepository = conversationRepository;
         this.knowledgeItemRepository = knowledgeItemRepository;
         this.embeddingService = embeddingService;
+        this.externalSourceConfigRepository = externalSourceConfigRepository;
     }
 
     @Override
@@ -60,6 +65,11 @@ public class DataInitializer implements CommandLineRunner {
             backfillSourceType();
         } catch (Exception e) {
             // 回填失败不阻塞启动
+        }
+        try {
+            seedDataSources();
+        } catch (Exception e) {
+            // 种子数据创建失败不阻塞启动
         }
     }
 
@@ -119,5 +129,20 @@ public class DataInitializer implements CommandLineRunner {
         if (updated > 0) {
             System.out.println("[DataInitializer] sourceType 回填完成，共更新 " + updated + " 条知识");
         }
+    }
+
+    private void seedDataSources() {
+        if (externalSourceConfigRepository.count() > 0) return;
+
+        ExternalSourceConfig baidu = new ExternalSourceConfig();
+        baidu.setName("百度百科");
+        baidu.setBaseUrl("https://baike.baidu.com/item/");
+        baidu.setCrawlRule(".lemma-content, [class*=para]");
+        baidu.setCronExpression("0 0 3 * * ?");
+        baidu.setEnabled(true);
+        baidu.setStatus("IDLE");
+        externalSourceConfigRepository.save(baidu);
+
+        System.out.println("[DataInitializer] 已创建默认数据源：百度百科");
     }
 }

@@ -25,4 +25,7 @@ public interface KnowledgeItemRepository extends JpaRepository<KnowledgeItem, Lo
 
     @Query("SELECT k FROM KnowledgeItem k WHERE k.userId = :userId AND k.sourceUrl = :sourceUrl")
     List<KnowledgeItem> findByUserIdAndSourceUrl(@Param("userId") Integer userId, @Param("sourceUrl") String sourceUrl);
+
+    @Query("SELECT k FROM KnowledgeItem k WHERE k.sourceType = 'EXTERNAL_CRAWL'")
+    List<KnowledgeItem> findAllExternalCrawl();
 }

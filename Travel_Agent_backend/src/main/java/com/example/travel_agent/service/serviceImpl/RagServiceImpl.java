@@ -32,7 +32,11 @@ public class RagServiceImpl implements RagService {
         if (query == null || query.trim().isEmpty() || userId == null) {
             return new ArrayList<>();
         }
-        List<KnowledgeItem> allItems = knowledgeItemRepository.findAllByUserId(userId);
+        // 合并用户私有知识 + 公开外部爬取知识
+        List<KnowledgeItem> allItems = new ArrayList<>();
+        allItems.addAll(knowledgeItemRepository.findAllByUserId(userId));
+        allItems.addAll(knowledgeItemRepository.findAllExternalCrawl());
+
         if (allItems.isEmpty()) return new ArrayList<>();
 
         List<String> corpusContents = allItems.stream()

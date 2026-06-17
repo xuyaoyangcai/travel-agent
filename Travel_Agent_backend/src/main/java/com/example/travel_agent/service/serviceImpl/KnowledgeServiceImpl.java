@@ -11,6 +11,7 @@ import com.example.travel_agent.service.KnowledgeService;
 import com.example.travel_agent.service.LlmPlanService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -138,9 +139,36 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             itemPage = knowledgeItemRepository.searchByUser(userId, keyword.trim(),
                     (sourceType != null && !sourceType.trim().isEmpty()) ? sourceType.trim() : null, pageable);
         } else if (sourceType != null && !sourceType.trim().isEmpty()) {
-            itemPage = knowledgeItemRepository.findByUserIdAndSourceType(userId, sourceType.trim(), pageable);
+            if ("EXTERNAL_CRAWL".equals(sourceType.trim())) {
+                // 外部爬取知识公开可见，不按 userId 过滤
+                itemPage = knowledgeItemRepository.findByUserIdAndSourceType(userId, sourceType.trim(), pageable);
+                List<KnowledgeItem> external = knowledgeItemRepository.findAllExternalCrawl();
+                // 合并：如果当前用户没有爬取数据，也返回公开的
+                if (itemPage.getTotalElements() == 0 && !external.isEmpty()) {
+                    itemPage = new org.springframework.data.domain.PageImpl<>(external, pageable, external.size());
+                }
+            } else {
+                itemPage = knowledgeItemRepository.findByUserIdAndSourceType(userId, sourceType.trim(), pageable);
+            }
         } else {
             itemPage = knowledgeItemRepository.findByUserIdOrderByCreatedTimeDesc(userId, pageable);
+            // 同时追加公开外部知识
+            List<KnowledgeItem> external = knowledgeItemRepository.findAllExternalCrawl();
+            if (!external.isEmpty()) {
+                List<KnowledgeItem> combined = new ArrayList<>(itemPage.getContent());
+                combined.addAll(external);
+                combined.sort((a, b) -> {
+                    Date d1 = a.getCreatedTime() != null ? a.getCreatedTime() : new Date(0);
+                    Date d2 = b.getCreatedTime() != null ? b.getCreatedTime() : new Date(0);
+                    return d2.compareTo(d1);
+                });
+                int start = (int) pageable.getOffset();
+                int end = Math.min(start + pageable.getPageSize(), combined.size());
+                if (start < combined.size()) {
+                    itemPage = new org.springframework.data.domain.PageImpl<>(
+                            combined.subList(start, end), pageable, combined.size());
+                }
+            }
         }
 
         List<Map<String, Object>> list = new ArrayList<>();
@@ -174,6 +202,10 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         }
         KnowledgeItem item = knowledgeItemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("知识条目不存在"));
+        // 外部爬取知识公开可读
+        if ("EXTERNAL_CRAWL".equals(item.getSourceType())) {
+            return item;
+        }
         if (item.getUserId() == null || !item.getUserId().equals(userId)) {
             throw new RuntimeException("无权访问该知识条目");
         }
@@ -188,7 +220,11 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         }
         KnowledgeItem item = knowledgeItemRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("知识条目不存在"));
-        if (item.getUserId() == null || !item.getUserId().equals(userId)) {
+        // 外部爬取知识只有所属用户可删除（公开知识的拥有者）
+        if ("EXTERNAL_CRAWL".equals(item.getSourceType()) && !item.getUserId().equals(userId)) {
+            throw new RuntimeException("无权删除该知识条目");
+        }
+        if (!"EXTERNAL_CRAWL".equals(item.getSourceType()) && (item.getUserId() == null || !item.getUserId().equals(userId))) {
             throw new RuntimeException("无权删除该知识条目");
         }
         for (ConversationKnowledge ck : conversationKnowledgeRepository.findByKnowledgeId(id)) {
@@ -300,7 +336,11 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         if (query == null || query.trim().isEmpty() || userId == null) {
             return new ArrayList<>();
         }
-        List<KnowledgeItem> allItems = knowledgeItemRepository.findAllByUserId(userId);
+        // 合并用户私有知识 + 公开外部爬取知识
+        List<KnowledgeItem> allItems = new ArrayList<>();
+        allItems.addAll(knowledgeItemRepository.findAllByUserId(userId));
+        allItems.addAll(knowledgeItemRepository.findAllExternalCrawl());
+
         if (allItems.isEmpty()) return new ArrayList<>();
 
         String queryVec = embeddingService.generateEmbedding(query);
